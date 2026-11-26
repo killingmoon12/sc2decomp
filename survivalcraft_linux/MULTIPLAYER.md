@@ -115,7 +115,9 @@ behaviour, weather, spawning — is authored by the host. The allowlist is
 `is`-based on purpose: a new simulation system is skipped by default instead of
 silently running on clients.
 
-Clients also skip `ComponentPlayer.Update` and `PlayerData.Update` entirely, and
+Clients run `ComponentPlayer.Update`, but its patched first statement
+early-returns after opening local container UIs; the rest of the method is
+host-only. `PlayerData.Update` is still skipped entirely, and
 `PlayerData.IsRemote` is set for every player except the local one, which makes
 the normal spawn dialog / camera / GUI updates stay out of the way.
 

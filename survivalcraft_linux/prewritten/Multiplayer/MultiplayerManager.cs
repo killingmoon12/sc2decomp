@@ -702,8 +702,10 @@ public static class MultiplayerManager
 				|| updateable is SubsystemParticles);
 		}
 		// Local player input/UI must keep running so the client can send its
-		// input and draw its HUD.
+		// input and draw its HUD. ComponentPlayer.Update runs too, but the
+		// patched method early-returns after handling local container UIs.
 		if (updateable is ComponentInput || updateable is ComponentGui
+			|| updateable is ComponentPlayer
 			|| updateable is ComponentScreenOverlays || updateable is ComponentAimingSights
 			|| updateable is ComponentBlockHighlight || updateable is ComponentCreatureModel
 			|| updateable is ComponentFirstPersonModel || updateable is ComponentVrHandsModel)
@@ -748,10 +750,11 @@ public static class MultiplayerManager
 	/// Lets a replica client open the UI of a container block (chest, crafting
 	/// table, furnace, dispenser) locally.
 	///
-	/// The client never runs <see cref="ComponentPlayer.Update"/>, because the
-	/// host owns world interactions. That also means the block behavior that
-	/// opens a container screen never runs on the client, so right-clicking a
-	/// crafting table appeared to do nothing. Container screens are pure UI:
+	/// A client's <see cref="ComponentPlayer.Update"/> early-returns, because
+	/// the host owns world interactions. That also means the block behavior
+	/// that opens a container screen normally never runs on the client, so
+	/// right-clicking a crafting table appeared to do nothing. Container
+	/// screens are pure UI:
 	/// they only read/write the block entity's inventory, which is already
 	/// mirrored by <see cref="MultiplayerInventorySync"/>. Running the block's
 	/// OnInteract locally therefore does not duplicate any world simulation.
@@ -762,7 +765,7 @@ public static class MultiplayerManager
 	/// </summary>
 	public static void UpdateLocalInteraction(ComponentPlayer componentPlayer)
 	{
-		if (!IsClientReplica || componentPlayer == null)
+		if (!IsClientReplica || componentPlayer == null || !IsLocalClientPlayer(componentPlayer.PlayerData))
 		{
 			return;
 		}
