@@ -1,13 +1,16 @@
 --- a/Survivalcraft/Game/ComponentPlayer.cs
 +++ b/Survivalcraft/Game/ComponentPlayer.cs
-@@ -70,6 +70,12 @@
+@@ -70,6 +70,15 @@
  
  	public void Update(float dt)
  	{
 +		// Clients never simulate players: the host owns movement, interactions
-+		// and inventory changes and streams the results back.
++		// and inventory changes and streams the results back. Container screens
++		// are the exception: they are local UI over already-mirrored
++		// inventories, so opening them locally does not duplicate simulation.
 +		if (MultiplayerManager.IsClientReplica)
 +		{
++			MultiplayerManager.UpdateLocalInteraction(this);
 +			return;
 +		}
  		PlayerInput playerInput = ComponentInput.PlayerInput;

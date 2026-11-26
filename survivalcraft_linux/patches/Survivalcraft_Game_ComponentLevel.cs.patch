@@ -1,20 +1,32 @@
 --- a/Survivalcraft/Game/ComponentLevel.cs
 +++ b/Survivalcraft/Game/ComponentLevel.cs
-@@ -338,6 +338,20 @@
+@@ -338,6 +338,32 @@
  		m_componentPlayer.PlayerStats.HighestLevel = MathUtils.Max(m_componentPlayer.PlayerStats.HighestLevel, m_componentPlayer.PlayerData.Level);
  	}
  
 +	/// <summary>Applies a host-authoritative level on a replica client.</summary>
 +	public void SetNetLevel(float level)
 +	{
++		if (float.IsNaN(level) || float.IsInfinity(level) || level < 0f)
++		{
++			return;
++		}
 +		PlayerData playerData = m_componentPlayer.PlayerData;
 +		playerData.Level = level;
-+		// A replica client skips Update(), which is what normally refreshes
-+		// the label, so push the synced level straight to the HUD.
-+		m_lastLevelTextValue = MathUtils.Floor(level);
-+		if (m_componentPlayer.ComponentGui?.LevelLabelWidget != null)
++		// A replica client skips Update(), which normally refreshes the
++		// label. Only rewrite the widget when the displayed (floored) level
++		// changed: rewriting it on every sync packet makes the label flicker.
++		LabelWidget levelLabelWidget = m_componentPlayer.ComponentGui?.LevelLabelWidget;
++		if (levelLabelWidget == null)
 +		{
-+			m_componentPlayer.ComponentGui.LevelLabelWidget.Text = "Level " + MathUtils.Floor(level);
++			// The HUD is not built yet; a later sync will retry.
++			return;
++		}
++		float num = MathUtils.Floor(level);
++		if (!m_lastLevelTextValue.HasValue || m_lastLevelTextValue.Value != num)
++		{
++			m_lastLevelTextValue = num;
++			levelLabelWidget.Text = "Level " + num;
 +		}
 +	}
 +

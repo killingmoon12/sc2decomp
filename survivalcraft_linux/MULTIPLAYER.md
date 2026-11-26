@@ -268,7 +268,10 @@ There are three distinct inventory paths:
    opened by two players stays consistent. A client records what it applied so
    host state is not echoed back.
 3. **Crafting / machine progress** is host-side only and is not mirrored; see
-   limitations.
+   limitations. Container screens (chest, crafting table, furnace, dispenser)
+   open locally on a client: they are pure UI over the mirrored block-entity
+   inventory, so right-clicking one works even though the client does not run
+   `ComponentPlayer.Update`'s normal interaction path.
 
 ---
 
@@ -446,8 +449,14 @@ These are deliberate for the first version, not bugs to rediscover:
   because the host decides precipitation and fog. State changes are still
   applied through `TimeSync`.
 * **Crafting and machine progress** (furnace smelting, fire, growth, ...) are
-  host-only. The container UI on a client shows the item slots but not the
-  progress of the machine.
+  host-only. Container screens open on a client and expose the mirrored item
+  slots, but the machine's progress (smelting, burning, ...) is not animated
+  there. Player crafting at a crafting table works because it is a local UI
+  over the player's own inventory.
+* **HUD values that only change in skipped updates** (level, food,
+  temperature, wetness) are pushed explicitly from `PlayerState`; the
+  temperature bar also receives its atlas subtexture there, so it does not
+  render as a blank white bar on clients.
 * **Simultaneous inventory edits** are last-writer-wins (both for the local
   player's inventory and for block inventories).
 * **The host hitches** while `SaveProject(wait: true)` produces a snapshot, so

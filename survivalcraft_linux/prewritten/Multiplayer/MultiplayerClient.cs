@@ -112,6 +112,8 @@ public sealed class MultiplayerClient
 
 	private bool m_loggedMissingLocalPlayer;
 
+	private float m_lastReportedLocalLevel = float.NaN;
+
 	private bool m_hasPendingLocalInventory;
 
 	private bool m_disconnectHandled;
@@ -165,6 +167,10 @@ public sealed class MultiplayerClient
 		else
 		{
 			Log.Information("[Multiplayer] Playing as {0} (player {1}) in a world with {2} players.", playerData.Name, playerData.PlayerIndex, m_subsystemPlayers.PlayersData.Count);
+			// The HUD is normally refreshed by ComponentLevel.Update, which a
+			// client skips. Seed it from the snapshot right away instead of
+			// waiting for the first PlayerState packet.
+			playerData.ComponentPlayer?.ComponentLevel?.SetNetLevel(playerData.Level);
 		}
 		ShowMessage("Connected to " + m_hostDescription);
 	}
@@ -775,6 +781,12 @@ public sealed class MultiplayerClient
 		if (componentPlayer.ComponentLevel != null)
 		{
 			componentPlayer.ComponentLevel.SetNetLevel(level);
+		}
+		if (num2 == MultiplayerManager.LocalPlayerIndex
+			&& (float.IsNaN(m_lastReportedLocalLevel) || MathUtils.Abs(level - m_lastReportedLocalLevel) >= 0.001f))
+		{
+			m_lastReportedLocalLevel = level;
+			Log.Information("[Multiplayer] Local player level {0:0.###} (displayed {1})", level, MathUtils.Floor(level));
 		}
 		if (num2 == MultiplayerManager.LocalPlayerIndex && !m_loggedLocalPlayerState)
 		{

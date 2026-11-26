@@ -742,6 +742,74 @@ public static class MultiplayerManager
 		}
 	}
 
+	private static double s_lastClientContainerInteractTime = -1.0;
+
+	/// <summary>
+	/// Lets a replica client open the UI of a container block (chest, crafting
+	/// table, furnace, dispenser) locally.
+	///
+	/// The client never runs <see cref="ComponentPlayer.Update"/>, because the
+	/// host owns world interactions. That also means the block behavior that
+	/// opens a container screen never runs on the client, so right-clicking a
+	/// crafting table appeared to do nothing. Container screens are pure UI:
+	/// they only read/write the block entity's inventory, which is already
+	/// mirrored by <see cref="MultiplayerInventorySync"/>. Running the block's
+	/// OnInteract locally therefore does not duplicate any world simulation.
+	///
+	/// Only container behaviors are handled locally; every other interaction
+	/// (doors, buttons, eating, placing blocks, ...) stays host-authoritative
+	/// and is still sent with the normal player input.
+	/// </summary>
+	public static void UpdateLocalInteraction(ComponentPlayer componentPlayer)
+	{
+		if (!IsClientReplica || componentPlayer == null)
+		{
+			return;
+		}
+		ComponentInput componentInput = componentPlayer.ComponentInput;
+		ComponentMiner componentMiner = componentPlayer.ComponentMiner;
+		if (componentInput == null || componentMiner == null)
+		{
+			return;
+		}
+		PlayerInput playerInput = componentInput.PlayerInput;
+		if (!playerInput.Interact.HasValue)
+		{
+			return;
+		}
+		double realTime = Time.RealTime;
+		if (realTime - s_lastClientContainerInteractTime < 0.33)
+		{
+			return;
+		}
+		TerrainRaycastResult? raycastResult = componentMiner.Raycast<TerrainRaycastResult>(playerInput.Interact.Value, RaycastMode.Interaction);
+		if (!raycastResult.HasValue)
+		{
+			return;
+		}
+		SubsystemTerrain subsystemTerrain = componentPlayer.Project.FindSubsystem<SubsystemTerrain>(throwOnError: true);
+		int cellContents = subsystemTerrain.Terrain.GetCellContents(raycastResult.Value.CellFace.X, raycastResult.Value.CellFace.Y, raycastResult.Value.CellFace.Z);
+		SubsystemBlockBehavior[] blockBehaviors = componentPlayer.Project.FindSubsystem<SubsystemBlockBehaviors>(throwOnError: true).GetBlockBehaviors(cellContents);
+		bool isContainer = false;
+		foreach (SubsystemBlockBehavior blockBehavior in blockBehaviors)
+		{
+			if (blockBehavior is SubsystemChestBlockBehavior
+				|| blockBehavior is SubsystemCraftingTableBlockBehavior
+				|| blockBehavior is SubsystemFurnaceBlockBehavior
+				|| blockBehavior is SubsystemDispenserBlockBehavior)
+			{
+				isContainer = true;
+				break;
+			}
+		}
+		if (!isContainer)
+		{
+			return;
+		}
+		s_lastClientContainerInteractTime = realTime;
+		componentMiner.Interact(raycastResult.Value);
+	}
+
 	/// <summary>
 	/// Client-only mouse look prediction. The host remains authoritative for the
 	/// player position, but rotation is handled locally so the camera does not
@@ -796,6 +864,8 @@ public static class MultiplayerManager
 			return;
 		}
 		int cellValue = terrain.Terrain.GetCellValue(x, y, z);
+		SubsystemBlockEntities subsystemBlockEntities = terrain.Project.FindSubsystem<SubsystemBlockEntities>(throwOnError: false);
+		ComponentBlockEntity existingBlockEntity = subsystemBlockEntities?.GetBlockEntity(x, y, z);
 		s_applyingRemoteCell = true;
 		try
 		{
@@ -804,6 +874,19 @@ public static class MultiplayerManager
 		finally
 		{
 			s_applyingRemoteCell = false;
+		}
+		// Placing a container block (chest, crafting table, furnace, ...)
+		// runs the local block behavior, which creates a block entity. The
+		// host streams its own authoritative copy of that entity right after
+		// the cell change, so keeping the local one would either add a
+		// duplicate coordinate (and throw) or drift the client's copy.
+		if (existingBlockEntity == null && subsystemBlockEntities != null)
+		{
+			ComponentBlockEntity createdBlockEntity = subsystemBlockEntities.GetBlockEntity(x, y, z);
+			if (createdBlockEntity != null)
+			{
+				terrain.Project.RemoveEntity(createdBlockEntity.Entity, disposeEntity: true);
+			}
 		}
 		// Breaking a block on the host destroys it and creates debris there.
 		// The client only receives the new cell value, so it spawns the same

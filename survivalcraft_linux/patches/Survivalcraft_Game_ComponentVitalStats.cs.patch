@@ -1,6 +1,6 @@
 --- a/Survivalcraft/Game/ComponentVitalStats.cs
 +++ b/Survivalcraft/Game/ComponentVitalStats.cs
-@@ -69,6 +69,20 @@
+@@ -69,6 +69,66 @@
  
  	public float EnvironmentTemperature => m_environmentTemperature;
  
@@ -10,11 +10,57 @@
 +		m_food = MathUtils.Saturate(food);
 +		m_temperature = MathUtils.Clamp(temperature, 0f, 24f);
 +		m_wetness = MathUtils.Saturate(wetness);
++		ComponentGui componentGui = m_componentPlayer?.ComponentGui;
++		if (componentGui == null)
++		{
++			return;
++		}
 +		// A replica client skips Update(), which is what normally pushes the
 +		// bar value, so the synced food would never reach the HUD.
-+		if (m_componentPlayer?.ComponentGui?.FoodBarWidget != null)
++		if (componentGui.FoodBarWidget != null)
 +		{
-+			m_componentPlayer.ComponentGui.FoodBarWidget.Value = m_food;
++			componentGui.FoodBarWidget.Value = m_food;
++		}
++		// The temperature bar texture is normally chosen in Update() from
++		// m_targetTemperature. Without it the bar keeps its null default
++		// subtexture and renders as a solid white rectangle.
++		ValueBarWidget temperatureBarWidget = componentGui.TemperatureBarWidget;
++		if (temperatureBarWidget != null)
++		{
++			string temperatureTexture;
++			if (temperature > 22f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature6";
++			}
++			else if (temperature > 18f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature5";
++			}
++			else if (temperature > 14f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature4";
++			}
++			else if (temperature > 10f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature3";
++			}
++			else if (temperature > 6f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature2";
++			}
++			else if (temperature > 2f)
++			{
++				temperatureTexture = "Textures/Atlas/Temperature1";
++			}
++			else
++			{
++				temperatureTexture = "Textures/Atlas/Temperature0";
++			}
++			Subtexture subtexture = ContentManager.Get<Subtexture>(temperatureTexture);
++			if (temperatureBarWidget.BarSubtexture != subtexture)
++			{
++				temperatureBarWidget.BarSubtexture = subtexture;
++			}
 +		}
 +	}
 +
