@@ -878,12 +878,14 @@ public static class MultiplayerManager
 		{
 			s_applyingRemoteCell = false;
 		}
-		// Placing a container block (chest, crafting table, furnace, ...)
-		// runs the local block behavior, which creates a block entity. The
-		// host streams its own authoritative copy of that entity right after
-		// the cell change, so keeping the local one would either add a
-		// duplicate coordinate (and throw) or drift the client's copy.
-		if (existingBlockEntity == null && subsystemBlockEntities != null)
+		// On a replica, placing a container block (chest, crafting table,
+		// furnace, ...) runs the local block behavior, which creates a block
+		// entity. The host streams its own authoritative copy of that entity
+		// right after the cell change, so keeping the local one would either
+		// add a duplicate coordinate (and throw) or drift the client's copy.
+		// On the host the entity must be kept: this path also applies cell
+		// edits received from clients.
+		if (IsClientReplica && existingBlockEntity == null && subsystemBlockEntities != null)
 		{
 			ComponentBlockEntity createdBlockEntity = subsystemBlockEntities.GetBlockEntity(x, y, z);
 			if (createdBlockEntity != null)
