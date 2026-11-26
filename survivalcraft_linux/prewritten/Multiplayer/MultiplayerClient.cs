@@ -167,10 +167,27 @@ public sealed class MultiplayerClient
 		else
 		{
 			Log.Information("[Multiplayer] Playing as {0} (player {1}) in a world with {2} players.", playerData.Name, playerData.PlayerIndex, m_subsystemPlayers.PlayersData.Count);
-			// The HUD is normally refreshed by ComponentLevel.Update, which a
-			// client skips. Seed it from the snapshot right away instead of
-			// waiting for the first PlayerState packet.
-			playerData.ComponentPlayer?.ComponentLevel?.SetNetLevel(playerData.Level);
+			// The HUD is normally refreshed by ComponentLevel.Update,
+			// ComponentHealth.Update and ComponentVitalStats.Update, all of
+			// which a client skips. Seed it from the snapshot right away
+			// instead of waiting for the first PlayerState packet (which would
+			// briefly show blank/default bars, including a white temperature
+			// bar without its atlas subtexture).
+			ComponentPlayer componentPlayer = playerData.ComponentPlayer;
+			if (componentPlayer != null)
+			{
+				componentPlayer.ComponentLevel?.SetNetLevel(playerData.Level);
+				ComponentHealth componentHealth = componentPlayer.ComponentHealth;
+				if (componentHealth != null)
+				{
+					componentHealth.SetNetHealth(componentHealth.Health, componentHealth.Air);
+				}
+				ComponentVitalStats componentVitalStats = componentPlayer.ComponentVitalStats;
+				if (componentVitalStats != null)
+				{
+					componentVitalStats.SetNetVitals(componentVitalStats.Food, componentVitalStats.Temperature, componentVitalStats.Wetness);
+				}
+			}
 		}
 		ShowMessage("Connected to " + m_hostDescription);
 	}
