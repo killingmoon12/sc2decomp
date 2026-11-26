@@ -432,7 +432,9 @@ Minimum checklist:
 - [ ] Dropped items appear, move and disappear on both sides.
 - [ ] Client takes damage / eats / sleeps; the host sees health and needs.
 - [ ] Item moves in the client's inventory persist on the host and on other clients.
+- [ ] Right-clicking a placed crafting table, chest, furnace or dispenser on the client opens its screen; crafting at a table yields the item.
 - [ ] A chest edited by one player is visible to the others.
+- [ ] The client HUD shows the synced level and needs; the temperature bar has its normal texture instead of a blank white bar.
 - [ ] A second client joining later works (snapshot + player list reconciliation).
 - [ ] Disconnecting a client removes its avatar and the others keep playing.
 - [ ] Killing a client process removes its avatar on the host within about 10 s.

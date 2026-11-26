@@ -885,10 +885,12 @@ public static class MultiplayerManager
 		// add a duplicate coordinate (and throw) or drift the client's copy.
 		// On the host the entity must be kept: this path also applies cell
 		// edits received from clients.
-		if (IsClientReplica && existingBlockEntity == null && subsystemBlockEntities != null)
+		if (IsClientReplica && subsystemBlockEntities != null)
 		{
 			ComponentBlockEntity createdBlockEntity = subsystemBlockEntities.GetBlockEntity(x, y, z);
-			if (createdBlockEntity != null)
+			// A different instance means ChangeCell's block behaviour created a
+			// new entity (including replacing a container with another one).
+			if (createdBlockEntity != null && createdBlockEntity != existingBlockEntity)
 			{
 				terrain.Project.RemoveEntity(createdBlockEntity.Entity, disposeEntity: true);
 			}
