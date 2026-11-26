@@ -810,7 +810,15 @@ public static class MultiplayerManager
 			return;
 		}
 		s_lastClientContainerInteractTime = realTime;
-		componentMiner.Interact(raycastResult.Value);
+		if (componentMiner.Interact(raycastResult.Value))
+		{
+			Log.Information("[Multiplayer] Opened local container UI at {0},{1},{2}", raycastResult.Value.CellFace.X, raycastResult.Value.CellFace.Y, raycastResult.Value.CellFace.Z);
+		}
+		else
+		{
+			// Usually means the host's block-entity copy has not arrived yet.
+			Log.Warning("[Multiplayer] Container at {0},{1},{2} did not open locally.", raycastResult.Value.CellFace.X, raycastResult.Value.CellFace.Y, raycastResult.Value.CellFace.Z);
+		}
 	}
 
 	/// <summary>
